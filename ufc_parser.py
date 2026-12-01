@@ -124,6 +124,11 @@ def get_upcoming_and_last_events():
                 link_tag = first_col.find('a')
                 if not link_tag: continue
                 event_url = link_tag.get('href')
+
+                # Фикс относительных URL
+                if event_url and event_url.startswith('/'):
+                    event_url = 'http://www.ufcstats.com' + event_url
+
                 full_text = first_col.get_text().strip()
                 date_pattern = r'(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}'
                 date_match = re.search(date_pattern, full_text)
