@@ -157,7 +157,7 @@ def is_tournament_complete(df):
 def extract_fighter_names(text, fighters_list):
     text = clean_text(text)
     
-    # Проверка на NC
+    # Проверка на NC (No Contest)
     if 'no contest' in text.lower() or 'nc' in text.lower():
         text = re.sub(r'\s*nc\s*', ' ', text, flags=re.IGNORECASE)
         text = re.sub(r'\s*no contest\s*', ' ', text, flags=re.IGNORECASE)
@@ -173,46 +173,31 @@ def extract_fighter_names(text, fighters_list):
     if vs_match:
         return vs_match.group(1).strip(), vs_match.group(2).strip()
     
-    # Поиск по списку бойцов (без "vs")
+    # Поиск по списку бойцов (РЕГИСТРОНЕЗАВИСИМЫЙ, без "vs")
     if fighters_list:
-        # Ищем САМЫЙ ДЛИННЫЙ совпадающий фрагмент в начале строки
+        text_lower = text.lower()
         best_match = ""
         for fighter in fighters_list:
-            if text.startswith(fighter) and len(fighter) > len(best_match):
+            if text_lower.startswith(fighter.lower()) and len(fighter) > len(best_match):
                 best_match = fighter
         
         if best_match:
             remaining = text[len(best_match):].strip()
-            # Ищем второго бойца
+            remaining_lower = remaining.lower()
             for fighter2 in fighters_list:
-                if remaining.startswith(fighter2):
+                if remaining_lower.startswith(fighter2.lower()):
                     return best_match, fighter2
             # Если не нашли по startswith, ищем любое вхождение
             for fighter2 in fighters_list:
-                if fighter2 in remaining and fighter2 != best_match:
-                    # Проверяем порядок (первый должен быть в начале)
-                    if text.find(best_match) < text.find(fighter2):
+                if fighter2.lower() in remaining_lower and fighter2 != best_match:
+                    if text_lower.find(best_match.lower()) < text_lower.find(fighter2.lower()):
                         return best_match, fighter2
-            # Если не нашли, возвращаем best_match и остаток
-            return best_match, remaining
+            # Если не нашли — НЕ возвращаем склейку, а сигнализируем об ошибке
+            print(f"⚠️ Не удалось найти второго бойца в остатке: '{remaining}' (первый: '{best_match}')")
+            return "", ""
     
-    # Разделяем пополам (fallback)
-    words = text.split()
-    if len(words) >= 2:
-        mid = len(words) // 2
-        name1 = " ".join(words[:mid])
-        name2 = " ".join(words[mid:])
-        
-        # Проверяем по списку
-        if fighters_list:
-            for fighter in fighters_list:
-                if fighter in name1 and len(fighter) > len(name1) * 0.7:
-                    name1 = fighter
-                if fighter in name2 and len(fighter) > len(name2) * 0.7:
-                    name2 = fighter
-        return name1, name2
-    
-    print(f"⚠️ Не удалось извлечь имена из: {text}")
+    # НЕТ fallback "делить пополам" — лучше пропустить бой, чем записать мусор
+    print(f"⚠️ Не удалось разделить имена из: '{text}' (FIGHTERS_LIST: {len(fighters_list)})")
     return "", ""
 
 def parse_tournament(event_url):
@@ -247,9 +232,16 @@ def parse_tournament(event_url):
             td_parts = td_text.split() if td_text else []
             sub_parts = sub_text.split() if sub_text else []
 
-            name1, name2 = extract_fighter_names(fighter_text, FIGHTERS_LIST)
-            if not name1 or not name2: 
-                print(f"⚠️ Пропущен бой: {fighter_text}")
+            fighter_links = cols[1].find_all('a', href=re.compile(r'/fighter-details/'))
+            if len(fighter_links) >= 2:
+                name1 = clean_text(fighter_links[0].get_text())
+                name2 = clean_text(fighter_links[1].get_text())
+            else:
+                # Fallback на старый способ (без доп. запросов)
+                name1, name2 = extract_fighter_names(fighter_text, FIGHTERS_LIST)
+
+            if not name1 or not name2:
+                print(f"⚠️ Пропущен бой (не удалось разделить имена): {fighter_text}")
                 continue
 
             # Определение победителя
@@ -292,16 +284,30 @@ def parse_tournament(event_url):
             body_strikes = {"fighter1": "0", "fighter2": "0"}
             leg_strikes = {"fighter1": "0", "fighter2": "0"}
             fight_detail_link = None
-            onclick_attr = row.get('onclick')
-            if onclick_attr and 'fight-details' in onclick_attr:
-                match = re.search(r"'(http://www.ufcstats.com/fight-details/[^']+)'", onclick_attr)
-                if match: fight_detail_link = match.group(1)
+            # Новый способ: data-href на <tr>
+            data_href = row.get('data-href')
+            if data_href and 'fight-details' in data_href:
+                if data_href.startswith('/'):
+                    fight_detail_link = 'http://www.ufcstats.com' + data_href
+                else:
+                    fight_detail_link = data_href
+            # Fallback: старый способ через onclick
+            if not fight_detail_link:
+                onclick_attr = row.get('onclick')
+                if onclick_attr and 'fight-details' in onclick_attr:
+                    match = re.search(r"[/]fight-details/[a-f0-9]+", onclick_attr)
+                    if match:
+                        fight_detail_link = 'http://www.ufcstats.com/' + match.group(0).lstrip('/')
             if fight_detail_link and str_parts and len(str_parts) > 1:
+                print(f"  🔍 Fetching fight details: {fight_detail_link}")
                 fight_stats = get_fight_details(fight_detail_link, name1, name2, str_parts[0], str_parts[1])
                 head_strikes = fight_stats["head"]
                 body_strikes = fight_stats["body"]
                 leg_strikes = fight_stats["leg"]
+                print(f"  📊 head={head_strikes}, body={body_strikes}, leg={leg_strikes}")
                 time.sleep(0.5)
+            else:
+                print(f"  ⚠️ Skipping fight details: link={fight_detail_link}, str_parts={str_parts}")
 
             fighter1 = {
                 'Fight_ID': row_index + 1,
