@@ -40,6 +40,7 @@ interface StyleViewModalProps {
   userExpPoints: number;
   authToken?: string;
   onExpPointsUpdate?: (newExpPoints: number) => void;
+  onAbilityLearned?: () => void;
 }
 
 const StyleViewModal: React.FC<StyleViewModalProps> = ({ 
@@ -49,6 +50,7 @@ const StyleViewModal: React.FC<StyleViewModalProps> = ({
   userLevel,
   userExpPoints,
   onExpPointsUpdate,
+  onAbilityLearned,
   authToken
 }) => {
   const BASE_URL = import.meta.env.PROD ? '' : '/reactjs-template';
@@ -121,14 +123,18 @@ const StyleViewModal: React.FC<StyleViewModalProps> = ({
         })
       });
       
-      if (response.ok) {
+            if (response.ok) {
         const data = await response.json();
-  setUserAbilities(prev => new Map(prev).set(selectedAbility.id, nextLevel));
-  if (onExpPointsUpdate) {
-    onExpPointsUpdate(data.new_exp_points);
-  }
-  setShowLearnModal(false);
-  setSelectedAbility(null);
+        setUserAbilities(prev => new Map(prev).set(selectedAbility.id, nextLevel));
+        if (onExpPointsUpdate) {
+          onExpPointsUpdate(data.new_exp_points);
+        }
+        // ===== УВЕДОМЛЯЕМ РОДИТЕЛЯ ОБ ИЗУЧЕНИИ СПОСОБНОСТИ =====
+        if (onAbilityLearned) {
+          onAbilityLearned();
+        }
+        setShowLearnModal(false);
+        setSelectedAbility(null);
       }
     } catch (error) {
       console.error('Failed to learn ability:', error);

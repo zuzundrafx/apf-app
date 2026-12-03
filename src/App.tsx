@@ -1113,14 +1113,18 @@ function App() {
         <StyleViewModal
           isOpen={showStyleViewModal}
           onClose={() => setShowStyleViewModal(false)}
-          style={userStyle}
+          style={userStyle || 'striker'}
           userLevel={userData.level}
           userExpPoints={userData.expPoints}
-          authToken={authToken ?? undefined}
-          onExpPointsUpdate={(newPoints) => {
-            setUserData(prev => ({ ...prev, expPoints: newPoints }));
+          authToken={authToken || undefined}
+          onExpPointsUpdate={(newExpPoints) => {
+            setUserData(prev => ({ ...prev, expPoints: newExpPoints }));
           }}
-        />
+          onAbilityLearned={() => {
+            // Пересчитываем PvP Damage для активных турниров
+            loadPvpDamageForActiveTournaments();
+        }}
+/>
       )}
 
       <FightersViewModal
