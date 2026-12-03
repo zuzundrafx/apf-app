@@ -124,7 +124,12 @@ function App() {
 
   // Функция загрузки PvP Damage для всех активных турниров
   const loadPvpDamageForActiveTournaments = useCallback(async () => {
-    if (!authToken || userBets.size === 0) return;
+    if (!authToken || userBets.size === 0) {
+      console.log('⚠️ [pvp-damage] skipped: authToken or userBets missing');
+      return;
+    }
+
+    console.log('🔄 [pvp-damage] loading...');
     
     const activeTournamentsIds: string[] = [];
     const selectionsMap: Record<string, any[]> = {};
