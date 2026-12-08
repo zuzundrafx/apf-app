@@ -844,6 +844,13 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         break;
 
       case 'round-start':
+        // Обновляем HP, если пришло (после Cutman)
+        if (event.userHealthAfter !== undefined) {
+          setUserHealth(event.userHealthAfter);
+        }
+        if (event.rivalHealthAfter !== undefined) {
+          setRivalHealth(event.rivalHealthAfter);
+        }
         setShowRoundText(true);
         setTimeout(() => {
           setShowRoundText(false);
