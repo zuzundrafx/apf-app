@@ -843,7 +843,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         }, 3000);
         break;
 
-            case 'round-start':
+      case 'round-start':
+        // Обновляем HP, если пришло (после Cutman)
         if (event.userHealthAfter !== undefined) {
           setUserHealth(event.userHealthAfter);
         }
@@ -851,30 +852,10 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           setRivalHealth(event.rivalHealthAfter);
         }
         setShowRoundText(true);
-        
-        // Ждём загрузки всех изображений перчаток перед стартом раунда
-                Promise.all([
-          new Promise<void>((resolve) => {
-            const img = new Image();
-            img.src = `${BASE_URL}/items/L_Arm_Top.webp`;
-            img.onload = () => resolve();
-            img.onerror = () => resolve();
-            if (img.complete) resolve();
-          }),
-          new Promise<void>((resolve) => {
-            const img = new Image();
-            img.src = `${BASE_URL}/items/R_Arm_Top.webp`;
-            img.onload = () => resolve();
-            img.onerror = () => resolve();
-            if (img.complete) resolve();
-          }),
-        ]).then(() => {
-          console.log(`✅ [Round-Start] Gloves preloaded, starting round ${event.round}`);
-          setTimeout(() => {
-            setShowRoundText(false);
-            setCurrentEventIndex(prev => prev + 1);
-          }, 1000);
-        });
+        setTimeout(() => {
+          setShowRoundText(false);
+          setCurrentEventIndex(prev => prev + 1);
+        }, 1000);
         break;
 
       case 'card-appear':
