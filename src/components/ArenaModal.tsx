@@ -363,6 +363,11 @@ if (t < 0.15) {
       });
     }
 
+    // ЛОГ: первые и последние keyframes (проверка opacity)
+console.log(`📊 [Keyframes] First:`, keyframes[0]);
+console.log(`📊 [Keyframes] Middle (t=0.5):`, keyframes[Math.floor(STEPS / 2)]);
+console.log(`📊 [Keyframes] Last:`, keyframes[keyframes.length - 1]);
+
     return keyframes;
   };
 
@@ -446,9 +451,21 @@ if (t < 0.15) {
       imgEl.className = 'projectile-image';
       imgEl.src = `${BASE_URL}/items/${armImage}`;
 
+      // ЛОГ: какое изображение загружается
+console.log(`🖼️ [Projectile] armImage: ${armImage}, src: ${imgEl.src}`);
+
+      // ЛОГ: загрузилось ли изображение
+imgEl.onload = () => {
+  console.log(`✅ [Projectile] Image loaded: ${armImage}`);
+};
+imgEl.onerror = (e) => {
+  console.error(`❌ [Projectile] Image failed to load: ${armImage}`, e);
+};
+
       el.appendChild(imgEl);
 
       document.body.appendChild(el);
+      console.log(`🎯 [Projectile] Appended to DOM: ${armImage}, trajectory: ${trajectory}, duration: ${duration}`);
 
       // === Вычисляем контрольную точку Безье (как в createProjectileKeyframes) ===
       let controlX = fromX;
@@ -508,14 +525,18 @@ if (t < 0.15) {
       const keyframes = createProjectileKeyframes(fromX, fromY, toX, toY, trajectory);
 
       try {
-        el.animate(keyframes, {
-          duration,
-          easing: 'linear',   // ← было cubic-bezier(0.4, 0, 0.6, 1)
-          fill: 'none',
-        });
-      } catch (err) {
-        console.error('❌ Projectile animation error:', err);
-      }
+  const anim = el.animate(keyframes, {
+    duration,
+    easing: 'linear',
+    fill: 'none',
+  });
+  console.log(`▶️ [Projectile] Animation started: ${armImage}, duration: ${duration}`);
+  anim.onfinish = () => {
+    console.log(`⏹️ [Projectile] Animation finished: ${armImage}`);
+  };
+} catch (err) {
+  console.error('❌ [Projectile] Animation error:', err);
+}
 
              // === rAF-цикл: обновляем угол хвоста И ориентацию перчатки ===
       const startTime = performance.now();
@@ -592,8 +613,13 @@ if (t < 0.15) {
           const impactY = toY;
           const colorForImpact = getProjectileColor(damage);
           const sizeForImpact = window.innerWidth * 0.12;
-
+          
+          console.log(`💥 [Projectile] Impact: ${armImage}, position: (${toX}, ${toY})`);
+          
           el.remove();
+
+          console.log(`🗑️ [Projectile] Removed from DOM: ${armImage}`);
+
           if (!resolved) {
             resolved = true;
             resolve();
