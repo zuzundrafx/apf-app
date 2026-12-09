@@ -4377,7 +4377,7 @@ body {
   top: 0;
   left: 0;
   will-change: transform, opacity;
-  /*filter: drop-shadow(0 0 0.5vw currentColor) drop-shadow(0 0 1vw currentColor);*/
+  filter: drop-shadow(0 0 1vw currentColor) drop-shadow(0 0 2vw currentColor);
 }
 
 /* Внутренний слой — картинка перчатки */
@@ -4390,9 +4390,7 @@ body {
   transform-origin: center center;
   will-change: transform;
   object-fit: contain;  /* ← для <img> */
-  /* Поднимаем перчатку над трейлами */
-  position: relative;
-  z-index: 2;
+  
 }
 
 /* Короткий затухающий трейл */
@@ -4416,7 +4414,6 @@ body {
   opacity: 0.7;
   filter: blur(1vw);
   pointer-events: none;
-  z-index: 1;
 }
 
 .projectile::after {
@@ -4439,7 +4436,6 @@ body {
   opacity: 0.25;
   filter: blur(2vw);
   pointer-events: none;
-  z-index: 1;
 }
 
 /* Вспышка в момент попадания */

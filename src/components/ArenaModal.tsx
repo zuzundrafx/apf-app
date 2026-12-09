@@ -521,6 +521,35 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         console.error('❌ Projectile animation error:', err);
       }
 
+        // ===== ЛОГ 1: СЕРЕДИНА АНИМАЦИИ (60ms) =====
+  setTimeout(() => {
+    const computed = window.getComputedStyle(el);
+    const imgComputed = window.getComputedStyle(imgEl);
+    const rect = el.getBoundingClientRect();
+    console.log(`🔍 [MID-ANIM] ${armImage} (t=60ms):`, {
+      el: {
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        transform: computed.transform,
+        opacity: computed.opacity,
+        display: computed.display,
+        visibility: computed.visibility,
+        zIndex: computed.zIndex,
+        filter: computed.filter,
+      },
+      img: {
+        width: imgEl.offsetWidth,
+        height: imgEl.offsetHeight,
+        opacity: imgComputed.opacity,
+        display: imgComputed.display,
+        visibility: imgComputed.visibility,
+        src: imgEl.src,
+      },
+      rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+      isInViewport: rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0,
+    });
+  }, 60);
+
              // === rAF-цикл: обновляем угол хвоста И ориентацию перчатки ===
       const startTime = performance.now();
       let lastUpdateTime = 0;
