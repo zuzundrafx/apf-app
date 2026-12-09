@@ -1032,6 +1032,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 );
               }
 
+              console.log(`✅ [Damage] Rival flyProjectile resolved at ${performance.now().toFixed(0)}ms, hit ${i + 1}/${rivalHitCount}`);
+
               // 2. Урон после попадания
               currentHealth = Math.max(0, currentHealth - damagePerHit);
               setUserHealth(currentHealth);
