@@ -380,14 +380,12 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
     damage: number,
     trajectory: 'straight' | 'arc-left' | 'arc-right' = 'straight',
     duration: number = 200
-    ): Promise<void> => {
+  ): Promise<void> => {
     return new Promise((resolve) => {
       let resolved = false;
       let rafId: number | null = null;
-      
 
       const safeResolve = () => {
-        console.log(`✅ [safeResolve] called, resolved=${resolved}`);
         if (resolved) return;
         resolved = true;
         if (rafId !== null) {
@@ -513,46 +511,17 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       // === WAAPI-анимация позиции ===
       const keyframes = createProjectileKeyframes(fromX, fromY, toX, toY, trajectory);
 
-            try {
-        el.animate(keyframes, {  // ← вернуть как было
+      try {
+        el.animate(keyframes, {
           duration,
-          easing: 'linear',
+          easing: 'linear',   // ← было cubic-bezier(0.4, 0, 0.6, 1)
           fill: 'none',
         });
       } catch (err) {
         console.error('❌ Projectile animation error:', err);
-      }
+        }
 
-        // ===== ЛОГ 1: СЕРЕДИНА АНИМАЦИИ (60ms) =====
-  setTimeout(() => {
-    const computed = window.getComputedStyle(el);
-    const imgComputed = window.getComputedStyle(imgEl);
-    const rect = el.getBoundingClientRect();
-    console.log(`🔍 [MID-ANIM] ${armImage} (t=60ms):`, {
-      el: {
-        width: el.offsetWidth,
-        height: el.offsetHeight,
-        transform: computed.transform,
-        opacity: computed.opacity,
-        display: computed.display,
-        visibility: computed.visibility,
-        zIndex: computed.zIndex,
-        filter: computed.filter,
-      },
-      img: {
-        width: imgEl.offsetWidth,
-        height: imgEl.offsetHeight,
-        opacity: imgComputed.opacity,
-        display: imgComputed.display,
-        visibility: imgComputed.visibility,
-        src: imgEl.src,
-      },
-      rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
-      isInViewport: rect.top < window.innerHeight && rect.bottom > 0 && rect.left < window.innerWidth && rect.right > 0,
-    });
-  }, 60);
-
-             // === rAF-цикл: обновляем угол хвоста И ориентацию перчатки ===
+      // === rAF-цикл: обновляем угол хвоста И ориентацию перчатки ===
       const startTime = performance.now();
       let lastUpdateTime = 0;
       const UPDATE_INTERVAL = 20;
@@ -660,7 +629,6 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       };
 
       // Основной таймер попадания — через duration
-      
       setTimeout(handleImpact, duration);
     });
   };
@@ -959,8 +927,6 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 );
               }
 
-              console.log(`✅ [Damage] Player flyProjectile resolved at ${performance.now().toFixed(0)}ms, hit ${i + 1}/${userHitCount}`);
-
               // 2. ТОЛЬКО ПОСЛЕ ПОПАДАНИЯ — наносим урон
               currentHealth = Math.max(0, currentHealth - damagePerHit);
               setRivalHealth(currentHealth);
@@ -1012,8 +978,6 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 );
               }
 
-              console.log(`✅ [Damage] Rival flyProjectile resolved at ${performance.now().toFixed(0)}ms, hit ${i + 1}/${rivalHitCount}`);
-
               // 2. Урон после попадания
               currentHealth = Math.max(0, currentHealth - damagePerHit);
               setUserHealth(currentHealth);
@@ -1041,13 +1005,14 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
             setUserHealth(event.userHealthAfter!);
           }
 
-                    setCurrentEventIndex(prev => prev + 1);
+          await delay(400);
+          setCurrentEventIndex(prev => prev + 1);
         })();
         break;
 
-            case 'round-end':
+      case 'round-end':
         setCurrentRound(prev => prev + 1);
-        setCurrentEventIndex(prev => prev + 1);
+        setTimeout(() => setCurrentEventIndex(prev => prev + 1), 600);
         break;
 
       case 'battle-end':
