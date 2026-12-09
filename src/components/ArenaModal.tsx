@@ -384,7 +384,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
     return new Promise((resolve) => {
       let resolved = false;
       let rafId: number | null = null;
-      let anim: Animation | null = null;  // ← ДОБАВИТЬ
+      
 
       const safeResolve = () => {
         console.log(`✅ [safeResolve] called, resolved=${resolved}`);
@@ -513,8 +513,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       // === WAAPI-анимация позиции ===
       const keyframes = createProjectileKeyframes(fromX, fromY, toX, toY, trajectory);
 
-      try {
-        anim = el.animate(keyframes, {
+            try {
+        el.animate(keyframes, {  // ← вернуть как было
           duration,
           easing: 'linear',
           fill: 'none',
@@ -660,28 +660,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       };
 
       // Основной таймер попадания — через duration
-            // Резолв после завершения анимации И Impact
-      let impactResolved = false;
-      let animResolved = false;
-      const tryResolve = () => {
-        console.log(`🔄 [tryResolve] impactResolved=${impactResolved}, animResolved=${animResolved}`);
-        if (impactResolved && animResolved) {
-          safeResolve();
-        }
-      };
-
-      setTimeout(() => {
-        handleImpact();
-        impactResolved = true;
-        tryResolve();
-      }, duration);
-
-      if (anim) {
-        anim.onfinish = () => {
-          animResolved = true;
-          tryResolve();
-        };
-      }
+      
+      setTimeout(handleImpact, duration);
     });
   };
 
