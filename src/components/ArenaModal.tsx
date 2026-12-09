@@ -387,6 +387,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       let anim: Animation | null = null;  // ← ДОБАВИТЬ
 
       const safeResolve = () => {
+        console.log(`✅ [safeResolve] called, resolved=${resolved}`);
         if (resolved) return;
         resolved = true;
         if (rafId !== null) {
@@ -663,6 +664,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       let impactResolved = false;
       let animResolved = false;
       const tryResolve = () => {
+        console.log(`🔄 [tryResolve] impactResolved=${impactResolved}, animResolved=${animResolved}`);
         if (impactResolved && animResolved) {
           safeResolve();
         }
@@ -976,6 +978,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                   125
                 );
               }
+
+              console.log(`✅ [Damage] Player flyProjectile resolved at ${performance.now().toFixed(0)}ms, hit ${i + 1}/${userHitCount}`);
 
               // 2. ТОЛЬКО ПОСЛЕ ПОПАДАНИЯ — наносим урон
               currentHealth = Math.max(0, currentHealth - damagePerHit);
