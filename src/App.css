@@ -4389,6 +4389,7 @@ body {
   background-position: center;
   transform-origin: center center;
   will-change: transform;
+  object-fit: contain;  /* ← для <img> */
 }
 
 /* Короткий затухающий трейл */

@@ -446,9 +446,9 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       }
 
       // ❗ Вложенный слой для картинки — здесь применяется rotate к цели
-      const imgEl = document.createElement('div');
+      const imgEl = document.createElement('img');
       imgEl.className = 'projectile-image';
-      imgEl.style.backgroundImage = `url('${BASE_URL}/items/${armImage}')`;
+      imgEl.src = `${BASE_URL}/items/${armImage}`;
 
       el.appendChild(imgEl);
 
