@@ -868,8 +868,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         });
         const currentPlayerDamage = userActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
         const currentRivalDamage = rivalActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
-        const newPlayerDamage = event.userDamage || 0;
-        const newRivalDamage = event.rivalDamage || 0;
+        const newPlayerDamage = (event.userActiveCards || []).reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
+        const newRivalDamage = (event.rivalActiveCards || []).reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
         const playerDamageIncreased = newPlayerDamage > currentPlayerDamage;
         const rivalDamageIncreased = newRivalDamage > currentRivalDamage;
         setTimeout(() => {
@@ -887,6 +887,10 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         (async () => {
           const playerDamageDealt = event.userDamage || 0;
           const rivalDamageDealt = event.rivalDamage || 0;
+
+          // Обновляем animatedDamage финальным уроном (с учётом Adaptation, COMBO, блока)
+          setAnimatedDamage({ player: playerDamageDealt, rival: rivalDamageDealt });
+
           const userHitCount = (playerDamageDealt > 0) ? (event.userHitCount || 1) : 0;
           const rivalHitCount = (rivalDamageDealt > 0) ? (event.rivalHitCount || 1) : 0;
 
