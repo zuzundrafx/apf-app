@@ -616,7 +616,10 @@ imgEl.onerror = (e) => {
           
           console.log(`💥 [Projectile] Impact: ${armImage}, position: (${toX}, ${toY})`);
           
-          el.remove();
+          el.style.opacity = '0';  // скрываем снаряд сразу
+          setTimeout(() => {
+            try { el.remove(); } catch {}
+          }, 50);  // удаляем через 50ms
 
           console.log(`🗑️ [Projectile] Removed from DOM: ${armImage}`);
 
