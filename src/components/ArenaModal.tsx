@@ -450,6 +450,9 @@ console.log(`📊 [Keyframes] Last:`, keyframes[keyframes.length - 1]);
       const imgEl = document.createElement('img');
       imgEl.className = 'projectile-image';
       imgEl.src = `${BASE_URL}/items/${armImage}`;
+      imgEl.style.display = 'block';  // ← гарантирует отрисовку
+      imgEl.style.visibility = 'visible';
+      imgEl.style.opacity = '1';
 
       // ЛОГ: какое изображение загружается
 console.log(`🖼️ [Projectile] armImage: ${armImage}, src: ${imgEl.src}`);
@@ -616,10 +619,7 @@ imgEl.onerror = (e) => {
           
           console.log(`💥 [Projectile] Impact: ${armImage}, position: (${toX}, ${toY})`);
           
-          el.style.opacity = '0';  // скрываем снаряд сразу
-          setTimeout(() => {
-            try { el.remove(); } catch {}
-          }, 50);  // удаляем через 50ms
+          el.remove();
 
           console.log(`🗑️ [Projectile] Removed from DOM: ${armImage}`);
 
