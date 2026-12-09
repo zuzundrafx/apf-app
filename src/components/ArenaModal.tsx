@@ -868,8 +868,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         });
         const currentPlayerDamage = userActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
         const currentRivalDamage = rivalActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
-        const newPlayerDamage = (event.userActiveCards || []).reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
-        const newRivalDamage = (event.rivalActiveCards || []).reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
+        const newPlayerDamage = event.userDamage || 0;
+        const newRivalDamage = event.rivalDamage || 0;
         const playerDamageIncreased = newPlayerDamage > currentPlayerDamage;
         const rivalDamageIncreased = newRivalDamage > currentRivalDamage;
         setTimeout(() => {
