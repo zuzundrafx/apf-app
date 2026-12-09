@@ -374,7 +374,39 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
    * Запускает полёт снаряда и резолвит Promise при попадании.
    * Резолв гарантирован через setTimeout — не зависим от onfinish (WAAPI-баг в WebView).
    */
-    const flyProjectile = (
+      // ========== НОВАЯ СИСТЕМА СНАРЯДОВ (переиспользование DOM) ==========
+  const gloveCache = useRef<{ L: HTMLImageElement | null; R: HTMLImageElement | null }>({ L: null, R: null });
+
+  const getGlove = (armImage: string): HTMLImageElement => {
+    const isLeft = armImage.includes('L_Arm');
+    const key = isLeft ? 'L' : 'R';
+    
+    if (gloveCache.current[key]) {
+      return gloveCache.current[key]!;
+    }
+    
+    const img = document.createElement('img');
+    img.className = 'projectile-image';
+    img.src = `${BASE_URL}/items/${armImage}`;
+    img.style.cssText = `
+      position: fixed;
+      width: 12vw;
+      height: 12vw;
+      object-fit: contain;
+      pointer-events: none;
+      opacity: 0;
+      transform-origin: center center;
+      will-change: transform, opacity;
+      z-index: 9999;
+      left: 0;
+      top: 0;
+    `;
+    document.body.appendChild(img);
+    gloveCache.current[key] = img;
+    return img;
+  };
+
+  const flyProjectile = (
     fromEl: HTMLElement,
     toEl: HTMLElement,
     damage: number,
@@ -382,258 +414,85 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
     duration: number = 200
   ): Promise<void> => {
     return new Promise((resolve) => {
-      let resolved = false;
-      let rafId: number | null = null;
-
-      const safeResolve = () => {
-        if (resolved) return;
-        resolved = true;
-        if (rafId !== null) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-        try {
-          el.remove();
-        } catch {}
-        resolve();
-      };
-
       const fromRect = fromEl.getBoundingClientRect();
       const toRect = toEl.getBoundingClientRect();
-
+      
       if (fromRect.width === 0 || toRect.width === 0) {
         resolve();
         return;
       }
-
-      // Размер снаряда = 10vw, половина = 5vw
-      const projectileHalfSize = (window.innerWidth * 0.10) / 2;
-
+      
+      const projectileHalfSize = (window.innerWidth * 0.12) / 2;
       const fromX = fromRect.left + fromRect.width / 2 - projectileHalfSize;
       const fromY = fromRect.top + fromRect.height / 2 - projectileHalfSize;
       const toX = toRect.left + toRect.width / 2 - projectileHalfSize;
       const toY = toRect.top + toRect.height / 2 - projectileHalfSize;
-
-            const el = document.createElement('div');
-      el.className = 'projectile';
-      el.style.color = getProjectileColor(damage);
-
-      el.style.position = 'fixed';
-      el.style.left = '0px';
-      el.style.top = '0px';
-      el.style.transform = `translate3d(${fromX}px, ${fromY}px, 0) scale(1)`;
-      el.style.opacity = '0';   // ❗ Не показываем перчатку до старта анимации
-
-            // ❗ Определяем направление полёта: снизу вверх или сверху вниз
+      
       const isDownwardAttack = toY > fromY;
-
-      // ❗ Выбираем картинку в зависимости от траектории
-      // Для ответных ударов (сверху вниз) — меняем L и R местами,
-      // потому что при повороте на 180° левая перчатка визуально становится правой
       let armImage: string;
       if (trajectory === 'arc-left') {
         armImage = isDownwardAttack ? 'R_Arm_Top.webp' : 'L_Arm_Top.webp';
       } else if (trajectory === 'arc-right') {
         armImage = isDownwardAttack ? 'L_Arm_Top.webp' : 'R_Arm_Top.webp';
       } else {
-        // straight — случайно
         const rand = Math.random() < 0.5;
-        if (isDownwardAttack) {
-          armImage = rand ? 'R_Arm_Top.webp' : 'L_Arm_Top.webp';
-        } else {
-          armImage = rand ? 'L_Arm_Top.webp' : 'R_Arm_Top.webp';
-        }
+        armImage = isDownwardAttack 
+          ? (rand ? 'R_Arm_Top.webp' : 'L_Arm_Top.webp')
+          : (rand ? 'L_Arm_Top.webp' : 'R_Arm_Top.webp');
       }
-
-      // ❗ Вложенный слой для картинки — здесь применяется rotate к цели
-      const imgEl = document.createElement('img');
-      imgEl.className = 'projectile-image';
-      imgEl.src = `${BASE_URL}/items/${armImage}`;
-
-      el.appendChild(imgEl);
-
-      document.body.appendChild(el);
-
-      // === Вычисляем контрольную точку Безье (как в createProjectileKeyframes) ===
+      
+      const glove = getGlove(armImage);
+      const color = getProjectileColor(damage);
+      glove.style.color = color;
+      
       let controlX = fromX;
       let controlY = fromY;
-
       if (trajectory === 'straight') {
         controlX = (fromX + toX) / 2;
         controlY = (fromY + toY) / 2;
       } else {
         const arcWidth = Math.abs(toY - fromY) * 0.45;
-        controlX = trajectory === 'arc-left'
-          ? fromX - arcWidth
-          : fromX + arcWidth;
+        controlX = trajectory === 'arc-left' ? fromX - arcWidth : fromX + arcWidth;
         controlY = (fromY + toY) / 2;
       }
-
-      // === Функция для точки на кривой Безье при параметре t ===
+      
       const bezierPoint = (t: number) => {
-        const x =
-          (1 - t) * (1 - t) * fromX +
-          2 * (1 - t) * t * controlX +
-          t * t * toX;
-        const y =
-          (1 - t) * (1 - t) * fromY +
-          2 * (1 - t) * t * controlY +
-          t * t * toY;
+        const x = (1 - t) * (1 - t) * fromX + 2 * (1 - t) * t * controlX + t * t * toX;
+        const y = (1 - t) * (1 - t) * fromY + 2 * (1 - t) * t * controlY + t * t * toY;
         return { x, y };
       };
-
-      // === Функция для производной (касательной) в точке t ===
-      const bezierTangent = (t: number) => {
-        // B'(t) = 2(1-t)(P1 - P0) + 2t(P2 - P1)
-        const dx =
-          2 * (1 - t) * (controlX - fromX) +
-          2 * t * (toX - controlX);
-        const dy =
-          2 * (1 - t) * (controlY - fromY) +
-          2 * t * (toY - controlY);
-        return { dx, dy };
+      
+      const keyframes: Keyframe[] = [];
+      const STEPS = 20;
+      for (let i = 0; i <= STEPS; i++) {
+        const t = i / STEPS;
+        const { x, y } = bezierPoint(t);
+        
+        let opacity: number;
+        if (t < 0.1) opacity = 0;
+        else if (t < 0.3) opacity = (t - 0.1) / 0.2;
+        else if (t < 0.85) opacity = 1;
+        else opacity = 1 - ((t - 0.85) / 0.15) * ((t - 0.85) / 0.15);
+        
+        const scale = 0.3 + t * 1.8;
+        
+        if (i === STEPS) {
+          keyframes.push({ transform: `translate3d(${x}px, ${y}px, 0) scale(1.4)`, opacity: 0, offset: 1 });
+          continue;
+        }
+        
+        keyframes.push({ transform: `translate3d(${x}px, ${y}px, 0) scale(${scale})`, opacity, offset: t });
+      }
+      
+      const anim = glove.animate(keyframes, { duration, easing: 'linear', fill: 'none' });
+      
+      anim.onfinish = () => {
+        glove.style.opacity = '0';
+        resolve();
       };
-
-            // === Устанавливаем начальный угол хвоста: направление ОТ ЦЕЛИ ===
-      // Считаем вектор от снаряда (fromX, fromY) к цели (toX, toY)
-      // Хвост должен смотреть ПРОТИВ этого вектора (на 180°)
-      const initDirX = toX - fromX;
-      const initDirY = toY - fromY;
-      let initialAngleDeg = (Math.atan2(initDirY, initDirX) * 180) / Math.PI + 180;
-      // Нормализуем в диапазон (-180, 180]
-      while (initialAngleDeg > 180) initialAngleDeg -= 360;
-      while (initialAngleDeg <= -180) initialAngleDeg += 360;
-      el.style.setProperty('--trail-angle', `${initialAngleDeg}deg`);
-
-      // Сохраняем предыдущий угол — для плавного обновления
-      let previousTrailAngle = initialAngleDeg;
-
-      // === WAAPI-анимация позиции ===
-      const keyframes = createProjectileKeyframes(fromX, fromY, toX, toY, trajectory);
-
-      try {
-        el.animate(keyframes, {
-          duration,
-          easing: 'linear',   // ← было cubic-bezier(0.4, 0, 0.6, 1)
-          fill: 'none',
-        });
-      } catch (err) {
-        console.error('❌ Projectile animation error:', err);
-        }
-
-      // === rAF-цикл: обновляем угол хвоста И ориентацию перчатки ===
-      const startTime = performance.now();
-      let lastUpdateTime = 0;
-      const UPDATE_INTERVAL = 20;
-
-      // Предыдущий угол перчатки — для плавной интерполяции
-            // ❗ Начальный угол перчатки — считаем сразу, как направление на цель
-      const initialSpriteDirX = toX - fromX;
-      const initialSpriteDirY = toY - fromY;
-      let previousSpriteAngle = (Math.atan2(initialSpriteDirY, initialSpriteDirX) * 180) / Math.PI + 90;
-
-            const tick = () => {
-        const now = performance.now();
-        const elapsed = now - startTime;
-        const t = Math.min(elapsed / duration, 1);
-
-        if (now - lastUpdateTime >= UPDATE_INTERVAL) {
-          lastUpdateTime = now;
-
-          const { x: curX, y: curY } = bezierPoint(t);
-
-          const dirX = toX - curX;
-          const dirY = toY - curY;
-
-          // === 1. Угол хвоста (против цели) ===
-          let trailAngleDeg = (Math.atan2(dirY, dirX) * 180) / Math.PI + 180;
-          let delta1 = trailAngleDeg - previousTrailAngle;
-          while (delta1 > 180) delta1 -= 360;
-          while (delta1 < -180) delta1 += 360;
-          const smoothTrailAngle = previousTrailAngle + delta1;
-          previousTrailAngle = smoothTrailAngle;
-
-          try {
-            el.style.setProperty('--trail-angle', `${smoothTrailAngle}deg`);
-          } catch {}
-
-          // === 2. Угол перчатки (смотрит НА цель) ===
-          // Картинка изначально смотрит ВВЕРХ (пальцами вверх) = 0° в CSS
-          // При atan2 направление "вверх на экране" = -90°
-          // Значит, чтобы перчатка смотрела на цель: atan2 * 180/π + 90
-          let spriteAngleDeg = (Math.atan2(dirY, dirX) * 180) / Math.PI + 90;
-
-          let delta2 = spriteAngleDeg - previousSpriteAngle;
-          while (delta2 > 180) delta2 -= 360;
-          while (delta2 < -180) delta2 += 360;
-          const smoothSpriteAngle = previousSpriteAngle + delta2;
-          previousSpriteAngle = smoothSpriteAngle;
-
-          try {
-            const imageEl = el.firstChild as HTMLElement | null;
-            if (imageEl) {
-              imageEl.style.transform = `rotate(${smoothSpriteAngle}deg)`;
-            }
-          } catch {}
-        }
-
-        if (t < 1) {
-          rafId = requestAnimationFrame(tick);
-        }
-      };
-
-      rafId = requestAnimationFrame(tick);
-
-            // === Момент попадания — удаляем снаряд СРАЗУ + создаём отдельную вспышку ===
-      const handleImpact = () => {
-        try {
-          if (rafId !== null) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-          }
-
-          const impactX = toX;
-          const impactY = toY;
-          const colorForImpact = getProjectileColor(damage);
-          const sizeForImpact = window.innerWidth * 0.12;
-
-          el.remove();
-          if (!resolved) {
-            resolved = true;
-            resolve();
-          }
-
-          const flashEl = document.createElement('div');
-          flashEl.className = 'impact-flash';
-          flashEl.style.position = 'fixed';
-          flashEl.style.left = `${impactX}px`;
-          flashEl.style.top = `${impactY}px`;
-          flashEl.style.width = `${sizeForImpact}px`;
-          flashEl.style.height = `${sizeForImpact}px`;
-          flashEl.style.color = colorForImpact;
-          flashEl.style.pointerEvents = 'none';
-          flashEl.style.zIndex = '9998';
-
-          document.body.appendChild(flashEl);
-
-          setTimeout(() => {
-            try { flashEl.remove(); } catch {}
-          }, 200);
-        } catch (e) {
-          console.error('❌ handleImpact error:', e);
-          if (!resolved) {
-            resolved = true;
-            resolve();
-          }
-        }
-      };
-
-      // Основной таймер попадания — через duration
-      setTimeout(handleImpact, duration);
     });
   };
-
-  // ========== КОНЕЦ СИСТЕМЫ СНАРЯДОВ ==========
+// ========== КОНЕЦ СИСТЕМЫ СНАРЯДОВ ==========
 
   const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -843,8 +702,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         }, 3000);
         break;
 
-      case 'round-start':
-        // Обновляем HP, если пришло (после Cutman)
+            case 'round-start':
         if (event.userHealthAfter !== undefined) {
           setUserHealth(event.userHealthAfter);
         }
@@ -852,10 +710,29 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           setRivalHealth(event.rivalHealthAfter);
         }
         setShowRoundText(true);
-        setTimeout(() => {
-          setShowRoundText(false);
-          setCurrentEventIndex(prev => prev + 1);
-        }, 1000);
+        
+        // СЮДА ДОБАВИТЬ: предзагрузка перчаток
+        Promise.all([
+          new Promise<void>((resolve) => {
+            const img = new Image();
+            img.src = `${BASE_URL}/items/L_Arm_Top.webp`;
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+            if (img.complete) resolve();
+          }),
+          new Promise<void>((resolve) => {
+            const img = new Image();
+            img.src = `${BASE_URL}/items/R_Arm_Top.webp`;
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+            if (img.complete) resolve();
+          }),
+        ]).then(() => {
+          setTimeout(() => {
+            setShowRoundText(false);
+            setCurrentEventIndex(prev => prev + 1);
+          }, 1000);
+        });
         break;
 
       case 'card-appear':
@@ -1076,6 +953,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         <div className="arena-octagon">
           <img src={`${BASE_URL}/backgrounds/Arena_1_bg.webp`} alt="Octagon" className="octagon-image" />
         </div>
+        <div id="glove-layer" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 9999 }} />
         {countdownText && <div className="battle-overlay-text">{countdownText}</div>}
         {showRoundText && <div className="battle-overlay-text">ROUND {currentRound}</div>}
         <div className="arena-header">
