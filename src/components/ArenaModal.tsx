@@ -380,10 +380,11 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
     damage: number,
     trajectory: 'straight' | 'arc-left' | 'arc-right' = 'straight',
     duration: number = 200
-  ): Promise<void> => {
+    ): Promise<void> => {
     return new Promise((resolve) => {
       let resolved = false;
       let rafId: number | null = null;
+      let anim: Animation | null = null;  // ← ДОБАВИТЬ
 
       const safeResolve = () => {
         if (resolved) return;
@@ -512,9 +513,9 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       const keyframes = createProjectileKeyframes(fromX, fromY, toX, toY, trajectory);
 
       try {
-        el.animate(keyframes, {
+        anim = el.animate(keyframes, {
           duration,
-          easing: 'linear',   // ← было cubic-bezier(0.4, 0, 0.6, 1)
+          easing: 'linear',
           fill: 'none',
         });
       } catch (err) {
@@ -658,7 +659,27 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       };
 
       // Основной таймер попадания — через duration
-      setTimeout(handleImpact, duration);
+            // Резолв после завершения анимации И Impact
+      let impactResolved = false;
+      let animResolved = false;
+      const tryResolve = () => {
+        if (impactResolved && animResolved) {
+          safeResolve();
+        }
+      };
+
+      setTimeout(() => {
+        handleImpact();
+        impactResolved = true;
+        tryResolve();
+      }, duration);
+
+      if (anim) {
+        anim.onfinish = () => {
+          animResolved = true;
+          tryResolve();
+        };
+      }
     });
   };
 
@@ -1034,14 +1055,13 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
             setUserHealth(event.userHealthAfter!);
           }
 
-          await delay(200);
-          setCurrentEventIndex(prev => prev + 1);
+                    setCurrentEventIndex(prev => prev + 1);
         })();
         break;
 
-      case 'round-end':
+            case 'round-end':
         setCurrentRound(prev => prev + 1);
-        setTimeout(() => setCurrentEventIndex(prev => prev + 1), 400);
+        setCurrentEventIndex(prev => prev + 1);
         break;
 
       case 'battle-end':
