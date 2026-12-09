@@ -338,15 +338,10 @@ if (t < 0.15) {
         opacity = 1;
       }
       // 0.85 → 1: плавное затухание (1 → 0)
-      // 0.85 → 0.98: плавное затухание (1 → 0.1) — перчатка почти исчезает
-else if (t < 0.98) {
-  const fadeProgress = (t - 0.85) / 0.13;
-  opacity = 1 - fadeProgress * 0.9;
-}
-// 0.98 → 1: полное исчезновение
-else {
-  opacity = 0;
-}
+      else {
+        const fadeProgress = (t - 0.85) / 0.15;
+        opacity = 1 - fadeProgress * fadeProgress;
+      }
 
       // Масштаб: снаряд «формируется» — растёт с 0.3 до 1.3
       const scale = 0.3 + t * 1.8;
@@ -468,16 +463,8 @@ imgEl.onerror = (e) => {
 };
 
       el.appendChild(imgEl);
-document.body.appendChild(el);
 
-// Принудительно применяем изображение до старта анимации
-imgEl.style.display = 'block';
-imgEl.style.visibility = 'visible';
-
-// Заставляем браузер отрисовать элемент (reflow)
-void el.offsetHeight;  // ← триггерит reflow
-
-console.log(`🎯 [Projectile] Appended to DOM (forced reflow): ${armImage}`);
+      document.body.appendChild(el);
       console.log(`🎯 [Projectile] Appended to DOM: ${armImage}, trajectory: ${trajectory}, duration: ${duration}`);
 
       // === Вычисляем контрольную точку Безье (как в createProjectileKeyframes) ===
@@ -629,15 +616,7 @@ console.log(`🎯 [Projectile] Appended to DOM (forced reflow): ${armImage}`);
           
           console.log(`💥 [Projectile] Impact: ${armImage}, position: (${toX}, ${toY})`);
           
-          // Скрываем перчатку СРАЗУ, но не удаляем из DOM (даём браузеру отрисовать)
-  el.style.opacity = '0';
-  el.style.visibility = 'hidden';
-  
-  // Удаляем из DOM через 50ms (браузер успеет отрисовать)
-  setTimeout(() => {
-    try { el.remove(); } catch {}
-  }, 50);
-
+          el.remove();
 
           console.log(`🗑️ [Projectile] Removed from DOM: ${armImage}`);
 
