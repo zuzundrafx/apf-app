@@ -465,19 +465,7 @@ imgEl.onerror = (e) => {
       el.appendChild(imgEl);
 
       document.body.appendChild(el);
-
-      // ЛОГ: размеры el и imgEl
-const elRect = el.getBoundingClientRect();
-const imgRect = imgEl.getBoundingClientRect();
-console.log(`📐 [Projectile] el: ${elRect.width}x${elRect.height}, imgEl: ${imgRect.width}x${imgRect.height}`);
-console.log(`📐 [Projectile] imgEl computed style:`, {
-  width: window.getComputedStyle(imgEl).width,
-  height: window.getComputedStyle(imgEl).height,
-  display: window.getComputedStyle(imgEl).display,
-  visibility: window.getComputedStyle(imgEl).visibility,
-  opacity: window.getComputedStyle(imgEl).opacity,
-});
-
+      
       console.log(`🎯 [Projectile] Appended to DOM: ${armImage}, trajectory: ${trajectory}, duration: ${duration}`);
 
       // === Вычисляем контрольную точку Безье (как в createProjectileKeyframes) ===
