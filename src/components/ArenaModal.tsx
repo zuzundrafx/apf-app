@@ -123,6 +123,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
   const [countdownStep, setCountdownStep] = useState<'ready' | 'steady' | 'fight' | null>('ready');
   const [flippedCards, setFlippedCards] = useState<boolean[]>([false, false, false, false, false]);
   const [animatedDamage, setAnimatedDamage] = useState<{ player: number; rival: number }>({ player: 0, rival: 0 });
+  const [userComboDisplay, setUserComboDisplay] = useState<{ hitCount: number; damage: number } | null>(null);
+  const [rivalComboDisplay, setRivalComboDisplay] = useState<{ hitCount: number; damage: number } | null>(null);
   const [showDamageIncrease, setShowDamageIncrease] = useState<{ player: boolean; rival: boolean }>({ player: false, rival: false });
   const [showDamageNumber, setShowDamageNumber] = useState<{ player: number | null; rival: number | null }>({ player: null, rival: null });
   const [shakeScreen, setShakeScreen] = useState(false);
@@ -844,6 +846,10 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         break;
 
       case 'round-start':
+
+        setUserComboDisplay(null);
+        setRivalComboDisplay(null);
+
         // Обновляем HP, если пришло (после Cutman)
         if (event.userHealthAfter !== undefined) {
           setUserHealth(event.userHealthAfter);
@@ -890,6 +896,24 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
 
           // Обновляем animatedDamage финальным уроном (с учётом Adaptation, COMBO, блока)
           setAnimatedDamage({ player: playerDamageDealt, rival: rivalDamageDealt });
+
+          // Комбо с несколькими ударами — показываем "N × урон"
+          if (event.userCombo && (event.userHitCount || 1) > 1) {
+            setUserComboDisplay({
+              hitCount: event.userHitCount || 1,
+              damage: Math.round((event.userDamage || 0) / (event.userHitCount || 1)),
+            });
+          } else {
+            setUserComboDisplay(null);
+          }
+          if (event.rivalCombo && (event.rivalHitCount || 1) > 1) {
+            setRivalComboDisplay({
+              hitCount: event.rivalHitCount || 1,
+              damage: Math.round((event.rivalDamage || 0) / (event.rivalHitCount || 1)),
+            });
+          } else {
+            setRivalComboDisplay(null);
+          }
 
           const userHitCount = (playerDamageDealt > 0) ? (event.userHitCount || 1) : 0;
           const rivalHitCount = (rivalDamageDealt > 0) ? (event.rivalHitCount || 1) : 0;
@@ -1113,7 +1137,12 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 <div className="damage-divider"></div>
                 <span className="damage-label">DAMAGE</span>
                 <span className={`damage-value ${showDamageIncrease.rival ? 'damage-increase' : ''}`}>
-                  {animatedDamage.rival > 0 ? animatedDamage.rival : rivalActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0)}
+                  {rivalComboDisplay
+                    ? `${rivalComboDisplay.hitCount} × ${rivalComboDisplay.damage}`
+                    : (animatedDamage.rival > 0
+                        ? animatedDamage.rival
+                        : rivalActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0))
+                  }
                 </span>
               </div>
             </div>
@@ -1252,7 +1281,12 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 <div className="damage-divider"></div>
                 <span className="damage-label">DAMAGE</span>
                 <span className={`damage-value ${showDamageIncrease.player ? 'damage-increase' : ''}`}>
-                  {animatedDamage.player > 0 ? animatedDamage.player : userActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0)}
+                  {userComboDisplay
+                    ? `${userComboDisplay.hitCount} × ${userComboDisplay.damage}`
+                    : (animatedDamage.player > 0
+                        ? animatedDamage.player
+                        : userActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0))
+                  }
                 </span>
               </div>
             </div>

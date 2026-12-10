@@ -2688,9 +2688,9 @@ body {
   animation: floatDamage 1s ease-out forwards;
 }
 
-/* Для урона по противнику (появляется справа) */
+/* Для урона по противнику (появляется слева) */
 .damage-number.rival-damage {
-  right: 10%;
+  left: 10%;
   top: 30%;
 }
 
