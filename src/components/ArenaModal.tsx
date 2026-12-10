@@ -907,8 +907,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           const playerDamageDealt = event.userDamage || 0;
           const rivalDamageDealt = event.rivalDamage || 0;
 
-          // Обновляем animatedDamage финальным уроном (с учётом Adaptation, COMBO, блока)
-          setAnimatedDamage({ player: playerDamageDealt, rival: rivalDamageDealt });
+          
 
           // Комбо с несколькими ударами — показываем "N × урон"
           if (event.userCombo && (event.userHitCount || 1) > 1) {
