@@ -4486,3 +4486,25 @@ body {
     opacity: 0;
   }
 }
+
+.blocked-damage-number {
+  position: absolute;
+  font-size: 24px;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+  z-index: 100;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: floatDamage 1s ease-out forwards;
+}
+
+.blocked-damage-number.player-blocked {
+  right: 10%;
+  bottom: 30%;
+}
+
+.blocked-damage-number.rival-blocked {
+  right: 10%;
+  top: 30%;
+}

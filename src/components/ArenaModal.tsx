@@ -73,6 +73,12 @@ type BattleEvent = {
   rivalHitCount?: number;
   userCombo?: { name: string; multiplier: number } | null;
   rivalCombo?: { name: string; multiplier: number } | null;
+  userRawDamage?: number;
+  rivalRawDamage?: number;
+  userDisplayDamage?: string;
+  rivalDisplayDamage?: string;
+  userBlockedDamage?: number;
+  rivalBlockedDamage?: number;
   result?: any;
 };
 
@@ -123,6 +129,11 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
   const [countdownStep, setCountdownStep] = useState<'ready' | 'steady' | 'fight' | null>('ready');
   const [flippedCards, setFlippedCards] = useState<boolean[]>([false, false, false, false, false]);
   const [animatedDamage, setAnimatedDamage] = useState<{ player: number; rival: number }>({ player: 0, rival: 0 });
+
+  const [userDisplayDamage, setUserDisplayDamage] = useState<string>('0');
+  const [rivalDisplayDamage, setRivalDisplayDamage] = useState<string>('0');
+  const [blockedDamageDisplay, setBlockedDamageDisplay] = useState<{ player: number | null; rival: number | null }>({ player: null, rival: null });
+
   const [userComboDisplay, setUserComboDisplay] = useState<{ hitCount: number; damage: number } | null>(null);
   const [rivalComboDisplay, setRivalComboDisplay] = useState<{ hitCount: number; damage: number } | null>(null);
   const [showDamageIncrease, setShowDamageIncrease] = useState<{ player: boolean; rival: boolean }>({ player: false, rival: false });
@@ -872,12 +883,14 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           newFlipped[cardIndex] = true;
           return newFlipped;
         });
-        const currentPlayerDamage = userActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
-        const currentRivalDamage = rivalActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
-        const newPlayerDamage = (event.userActiveCards || []).reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
-        const newRivalDamage = (event.rivalActiveCards || []).reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0);
-        const playerDamageIncreased = newPlayerDamage > currentPlayerDamage;
-        const rivalDamageIncreased = newRivalDamage > currentRivalDamage;
+        
+        const newPlayerDamage = event.userRawDamage || 0;
+        const newRivalDamage = event.rivalRawDamage || 0;
+        const playerDamageIncreased = newPlayerDamage > animatedDamage.player;
+        const rivalDamageIncreased = newRivalDamage > animatedDamage.rival;
+        setUserDisplayDamage(event.userDisplayDamage || String(newPlayerDamage));
+        setRivalDisplayDamage(event.rivalDisplayDamage || String(newRivalDamage));
+
         setTimeout(() => {
           setUserActiveCards(event.userActiveCards || []);
           setRivalActiveCards(event.rivalActiveCards || []);
@@ -917,6 +930,22 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
 
           const userHitCount = (playerDamageDealt > 0) ? (event.userHitCount || 1) : 0;
           const rivalHitCount = (rivalDamageDealt > 0) ? (event.rivalHitCount || 1) : 0;
+
+                    const userBlocked = event.userBlockedDamage ?? 0;
+          const rivalBlocked = event.rivalBlockedDamage ?? 0;
+          if (userBlocked > 0) {
+            setTimeout(() => {
+              setBlockedDamageDisplay(prev => ({ ...prev, player: userBlocked }));
+              setTimeout(() => setBlockedDamageDisplay(prev => ({ ...prev, player: null })), 1000);
+            }, 100);
+          }
+          if (rivalBlocked > 0) {
+            setTimeout(() => {
+              setBlockedDamageDisplay(prev => ({ ...prev, rival: rivalBlocked }));
+              setTimeout(() => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })), 1000);
+            }, 100);
+          }
+
 
           // COMBO текст
           if (event.userCombo) setUserComboText(`🔥 ${event.userCombo.name} COMBO!`);
@@ -1136,13 +1165,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 <div className="damage-username">{displayRivalData.username}</div>
                 <div className="damage-divider"></div>
                 <span className="damage-label">DAMAGE</span>
-                <span className={`damage-value ${showDamageIncrease.rival ? 'damage-increase' : ''}`}>
-                  {rivalComboDisplay
-                    ? `${rivalComboDisplay.hitCount} × ${rivalComboDisplay.damage}`
-                    : (animatedDamage.rival > 0
-                        ? animatedDamage.rival
-                        : rivalActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0))
-                  }
+                                <span className={`damage-value ${showDamageIncrease.rival ? 'damage-increase' : ''}`}>
+                  {rivalDisplayDamage}
                 </span>
               </div>
             </div>
@@ -1159,6 +1183,11 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
             <div className="arena-avatar-right"></div>
           </div>
           {showDamageNumber.rival && <div className="damage-number rival-damage">-{showDamageNumber.rival}</div>}
+
+                    {blockedDamageDisplay.rival !== null && (
+            <div className="blocked-damage-number rival-blocked">🛡️ {blockedDamageDisplay.rival}</div>
+          )}
+
           <div className="arena-rival-health">
             <div className={`arena-health-bar ${healthFlash === 'rival' ? 'damage-flash' : ''}`}>
               <div className="arena-health-fill" style={{ width: `${baseRivalHealth > 0 ? (rivalHealth / baseRivalHealth) * 100 : 0}%` }}></div>
@@ -1280,13 +1309,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 <div className="damage-username">{userName}</div>
                 <div className="damage-divider"></div>
                 <span className="damage-label">DAMAGE</span>
-                <span className={`damage-value ${showDamageIncrease.player ? 'damage-increase' : ''}`}>
-                  {userComboDisplay
-                    ? `${userComboDisplay.hitCount} × ${userComboDisplay.damage}`
-                    : (animatedDamage.player > 0
-                        ? animatedDamage.player
-                        : userActiveCards.reduce((sum, card) => sum + Math.round(card.fighter['Total Damage']), 0))
-                  }
+                                <span className={`damage-value ${showDamageIncrease.player ? 'damage-increase' : ''}`}>
+                  {userDisplayDamage}
                 </span>
               </div>
             </div>
@@ -1303,6 +1327,11 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
             <div className="arena-avatar-right"></div>
           </div>
           {showDamageNumber.player && <div className="damage-number player-damage">-{showDamageNumber.player}</div>}
+
+                    {blockedDamageDisplay.player !== null && (
+            <div className="blocked-damage-number player-blocked">🛡️ {blockedDamageDisplay.player}</div>
+          )}  
+
           {userComboText && (
             <div style={{
               position: 'absolute',
