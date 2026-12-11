@@ -1108,67 +1108,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
             setUserHealth(event.userHealthAfter!);
           }
 
-                    // ========== УДАРЫ ПО ИГРОКУ (противник атакует) ==========
-          if (rivalHitCount > 0) {
-            const damagePerHit = Math.round(rivalDamageDealt / rivalHitCount);
-            const playerAvatarEl = document.querySelector('.arena-bottom .arena-avatar') as HTMLElement;
-            const rivalAvatarEl = document.querySelector('.arena-top .arena-avatar') as HTMLElement;
-
-            // ❗ Заранее генерируем уникальные траектории для всех ударов
-            const trajectories = getUniqueTrajectories(rivalHitCount);
-            console.log('🎯 [Rival] trajectories:', trajectories);
-
-            let currentHealth = userHealth;
-
-            for (let i = 0; i < rivalHitCount; i++) {
-              // 1. СНАРЯД ЛЕТИТ ОТ ПРОТИВНИКА К ИГРОКУ
-              if (playerAvatarEl && rivalAvatarEl) {
-                await flyProjectile(
-                  rivalAvatarEl,
-                  playerAvatarEl,
-                  damagePerHit,
-                  trajectories[i],
-                  125
-                );
-              }
-
-              // 2. Урон после попадания
-              currentHealth = Math.max(0, currentHealth - damagePerHit);
-              setUserHealth(currentHealth);
-
-              await new Promise(resolve => setTimeout(resolve, 0));
-
-              // 3. Эффекты
-              setShowDamageNumber({ player: damagePerHit, rival: null });
-              setHealthFlash('player');
-                            // Заблокированный урон (у игрока, т.к. он блокирует)
-              const blockedPerHit = Math.round(rivalBlocked / rivalHitCount);
-              if (blockedPerHit > 0) {
-                if (blockedTimerRef.current.player) clearTimeout(blockedTimerRef.current.player);
-                setTimeout(() => {
-                  setBlockedDamageDisplay(prev => ({ ...prev, player: blockedPerHit }));
-                  blockedTimerRef.current.player = setTimeout(() => setBlockedDamageDisplay(prev => ({ ...prev, player: null })), 1000);
-                }, 50);
-              }
-              applyHitEffect('player', damagePerHit);
-
-              if (damagePerHit > 50) {
-                setShakeScreen(true);
-                setTimeout(() => setShakeScreen(false), 400);
-              }
-
-              await delay(420);
-
-              setShowDamageNumber({ player: null, rival: null });
-              setHealthFlash(null);
-
-              if (i < rivalHitCount - 1) await delay(80);
-            }
-          } else {
-            setUserHealth(event.userHealthAfter!);
-          }
-
-          await delay(400);
+          
+        await delay(400);
           setCurrentEventIndex(prev => prev + 1);
         })();
         break;
