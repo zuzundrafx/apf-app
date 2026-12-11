@@ -79,6 +79,13 @@ type BattleEvent = {
   rivalDisplayDamage?: string;
   userBlockedDamage?: number;
   rivalBlockedDamage?: number;
+  // === НОВЫЕ ПОЛЯ (per-hit данные с сервера) ===
+  userDamagePerHit?: number;
+  rivalDamagePerHit?: number;
+  userBlockedPerHit?: number[];
+  rivalBlockedPerHit?: number[];
+  userFullyBlocked?: boolean;
+  rivalFullyBlocked?: boolean;
   result?: any;
 };
 
@@ -942,45 +949,66 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           }
 
                     // ========== УДАРЫ ПО ПРОТИВНИКУ (игрок атакует) ==========
-          if (userHitCount > 0) {
-            const damagePerHit = Math.round(playerDamageDealt / userHitCount);
+          // Обратная совместимость: если новых полей нет — fallback на старую логику
+          const userBlockedPerHitArr: number[] | null = (event as any).userBlockedPerHit || null;
+          const userDamagePerHitServer: number | null = (event as any).userDamagePerHit ?? null;
+          const userFullyBlockedFlag: boolean = (event as any).userFullyBlocked === true;
+
+          if (userFullyBlockedFlag) {
+            // Полный блок (например, Ground & Pound у соперника) — удары не анимируем
+            console.log('🛡️ [Player] fully blocked — no hits animation');
+            setRivalHealth(event.rivalHealthAfter!);
+            // Показываем один значок полного блока
+            if (userBlockedPerHitArr && userBlockedPerHitArr.length > 0) {
+              const totalBlocked = userBlockedPerHitArr.reduce((a, b) => a + b, 0);
+              if (totalBlocked > 0) {
+                if (blockedTimerRef.current.rival) clearTimeout(blockedTimerRef.current.rival);
+                setBlockedDamageDisplay(prev => ({ ...prev, rival: totalBlocked }));
+                blockedTimerRef.current.rival = setTimeout(
+                  () => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })),
+                  1200
+                );
+              }
+            }
+            await delay(500);
+          } else if (userHitCount > 0) {
+            // Fallback: если сервер старой версии — используем старое поведение
+            const fallbackDamagePerHit = Math.round(playerDamageDealt / userHitCount);
+            const damagePerHit = userDamagePerHitServer ?? fallbackDamagePerHit;
+            const blockedPerHitArr = userBlockedPerHitArr
+              ?? new Array(userHitCount).fill(0).map(() => Math.round(userBlocked / userHitCount));
+
             const playerAvatarEl = document.querySelector('.arena-bottom .arena-avatar') as HTMLElement;
             const rivalAvatarEl = document.querySelector('.arena-top .arena-avatar') as HTMLElement;
 
-            // ❗ Заранее генерируем уникальные траектории для всех ударов
             const trajectories = getUniqueTrajectories(userHitCount);
-            console.log('🎯 [Player] trajectories:', trajectories);
+            console.log('🎯 [Player] trajectories:', trajectories, '| damagePerHit:', damagePerHit, '| blockedPerHit:', blockedPerHitArr);
 
             let currentHealth = rivalHealth;
 
             for (let i = 0; i < userHitCount; i++) {
-              // 1. СНАРЯД ЛЕТИТ (ждём попадания)
               if (playerAvatarEl && rivalAvatarEl) {
-                await flyProjectile(
-                  playerAvatarEl,
-                  rivalAvatarEl,
-                  damagePerHit,
-                  trajectories[i],
-                  125
-                );
+                await flyProjectile(playerAvatarEl, rivalAvatarEl, damagePerHit, trajectories[i], 125);
               }
 
-              // 2. ТОЛЬКО ПОСЛЕ ПОПАДАНИЯ — наносим урон
               currentHealth = Math.max(0, currentHealth - damagePerHit);
               setRivalHealth(currentHealth);
 
               await new Promise(resolve => setTimeout(resolve, 0));
 
-              // 3. Эффекты удара
               setShowDamageNumber({ player: null, rival: damagePerHit });
               setHealthFlash('rival');
-                            // Заблокированный урон (у противника, т.к. он блокирует)
-              const blockedPerHit = Math.round(userBlocked / userHitCount);
+
+              // Блокированный урон — из серверного массива, для ЭТОГО удара
+              const blockedPerHit = blockedPerHitArr[i] || 0;
               if (blockedPerHit > 0) {
                 if (blockedTimerRef.current.rival) clearTimeout(blockedTimerRef.current.rival);
                 setTimeout(() => {
                   setBlockedDamageDisplay(prev => ({ ...prev, rival: blockedPerHit }));
-                  blockedTimerRef.current.rival = setTimeout(() => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })), 1000);
+                  blockedTimerRef.current.rival = setTimeout(
+                    () => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })),
+                    1000
+                  );
                 }, 50);
               }
               applyHitEffect('rival', damagePerHit);
@@ -999,6 +1027,82 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
             }
           } else {
             setRivalHealth(event.rivalHealthAfter!);
+          }
+
+          // ========== УДАРЫ ПО ИГРОКУ (противник атакует) ==========
+          const rivalBlockedPerHitArr: number[] | null = (event as any).rivalBlockedPerHit || null;
+          const rivalDamagePerHitServer: number | null = (event as any).rivalDamagePerHit ?? null;
+          const rivalFullyBlockedFlag: boolean = (event as any).rivalFullyBlocked === true;
+
+          if (rivalFullyBlockedFlag) {
+            console.log('🛡️ [Rival] fully blocked — no hits animation');
+            setUserHealth(event.userHealthAfter!);
+            if (rivalBlockedPerHitArr && rivalBlockedPerHitArr.length > 0) {
+              const totalBlocked = rivalBlockedPerHitArr.reduce((a, b) => a + b, 0);
+              if (totalBlocked > 0) {
+                if (blockedTimerRef.current.player) clearTimeout(blockedTimerRef.current.player);
+                setBlockedDamageDisplay(prev => ({ ...prev, player: totalBlocked }));
+                blockedTimerRef.current.player = setTimeout(
+                  () => setBlockedDamageDisplay(prev => ({ ...prev, player: null })),
+                  1200
+                );
+              }
+            }
+            await delay(500);
+          } else if (rivalHitCount > 0) {
+            const fallbackDamagePerHit = Math.round(rivalDamageDealt / rivalHitCount);
+            const damagePerHit = rivalDamagePerHitServer ?? fallbackDamagePerHit;
+            const blockedPerHitArr = rivalBlockedPerHitArr
+              ?? new Array(rivalHitCount).fill(0).map(() => Math.round(rivalBlocked / rivalHitCount));
+
+            const playerAvatarEl = document.querySelector('.arena-bottom .arena-avatar') as HTMLElement;
+            const rivalAvatarEl = document.querySelector('.arena-top .arena-avatar') as HTMLElement;
+
+            const trajectories = getUniqueTrajectories(rivalHitCount);
+            console.log('🎯 [Rival] trajectories:', trajectories, '| damagePerHit:', damagePerHit, '| blockedPerHit:', blockedPerHitArr);
+
+            let currentHealth = userHealth;
+
+            for (let i = 0; i < rivalHitCount; i++) {
+              if (playerAvatarEl && rivalAvatarEl) {
+                await flyProjectile(rivalAvatarEl, playerAvatarEl, damagePerHit, trajectories[i], 125);
+              }
+
+              currentHealth = Math.max(0, currentHealth - damagePerHit);
+              setUserHealth(currentHealth);
+
+              await new Promise(resolve => setTimeout(resolve, 0));
+
+              setShowDamageNumber({ player: damagePerHit, rival: null });
+              setHealthFlash('player');
+
+              const blockedPerHit = blockedPerHitArr[i] || 0;
+              if (blockedPerHit > 0) {
+                if (blockedTimerRef.current.player) clearTimeout(blockedTimerRef.current.player);
+                setTimeout(() => {
+                  setBlockedDamageDisplay(prev => ({ ...prev, player: blockedPerHit }));
+                  blockedTimerRef.current.player = setTimeout(
+                    () => setBlockedDamageDisplay(prev => ({ ...prev, player: null })),
+                    1000
+                  );
+                }, 50);
+              }
+              applyHitEffect('player', damagePerHit);
+
+              if (damagePerHit > 50) {
+                setShakeScreen(true);
+                setTimeout(() => setShakeScreen(false), 400);
+              }
+
+              await delay(420);
+
+              setShowDamageNumber({ player: null, rival: null });
+              setHealthFlash(null);
+
+              if (i < rivalHitCount - 1) await delay(80);
+            }
+          } else {
+            setUserHealth(event.userHealthAfter!);
           }
 
                     // ========== УДАРЫ ПО ИГРОКУ (противник атакует) ==========
