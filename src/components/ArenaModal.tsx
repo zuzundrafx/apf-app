@@ -909,6 +909,9 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
         break;
 
       case 'damage':
+
+        console.log(`🎬 [CLIENT] round=${event.round} | userHitCount=${event.userHitCount} rivalHitCount=${event.rivalHitCount} | userDmg=${event.userDamage} rivalDmg=${event.rivalDamage} | rivalBlockedPerHit=${JSON.stringify(event.rivalBlockedPerHit)} userBlockedPerHit=${JSON.stringify(event.userBlockedPerHit)} | rivalFullyBlocked=${event.rivalFullyBlocked} userFullyBlocked=${event.userFullyBlocked}`);
+
         // Запускаем асинхронную анимацию
         (async () => {
           const playerDamageDealt = event.userDamage || 0;
