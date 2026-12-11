@@ -823,12 +823,20 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           if (userAvatar) allCards.add(userAvatar);
           if (displayRivalData?.photoUrl) allCards.add(displayRivalData.photoUrl);
 
-          await Promise.allSettled(Array.from(allCards).map(src => new Promise((resolve) => {
-            const img = new Image();
-            img.src = src;
-            img.onload = () => resolve(undefined);
-            img.onerror = () => resolve(undefined);   // ← не блокируем на ошибках
-          })));
+          await Promise.allSettled(Array.from(allCards).map(src => new Promise(async (resolve) => {
+  const img = new Image();
+  img.src = src;
+  img.onload = async () => {
+    try {
+      // Дожидаемся декодирования (гарантирует, что браузер готов рендерить)
+      if (typeof img.decode === 'function') {
+        await img.decode();
+      }
+    } catch {}
+    resolve(undefined);
+  };
+  img.onerror = () => resolve(undefined);
+})));
         } else {
           setBattleScript([{ type: 'countdown' }, { type: 'battle-end', result: { isOpen: true, result: 'draw' } }]);
         }
