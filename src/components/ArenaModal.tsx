@@ -975,7 +975,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
               setShowDamageNumber({ player: null, rival: damagePerHit });
               setHealthFlash('rival');
               // Заблокированный урон (у противника, т.к. он блокирует)
-              const blockedPerHit = Math.round(rivalBlocked / userHitCount);
+              const blockedPerHit = Math.round(userBlocked / userHitCount);
               if (blockedPerHit > 0) {
                 setTimeout(() => {
                   setBlockedDamageDisplay(prev => ({ ...prev, rival: blockedPerHit }));
@@ -1033,8 +1033,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
               // 3. Эффекты
               setShowDamageNumber({ player: damagePerHit, rival: null });
               setHealthFlash('player');
-                            // Заблокированный урон (у игрока, т.к. он блокирует)
-              const blockedPerHit = Math.round(userBlocked / rivalHitCount);
+              // Заблокированный урон (у игрока, т.к. он блокирует)
+              const blockedPerHit = Math.round(rivalBlocked / rivalHitCount);
               if (blockedPerHit > 0) {
                 setTimeout(() => {
                   setBlockedDamageDisplay(prev => ({ ...prev, player: blockedPerHit }));
