@@ -1052,6 +1052,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
               }
             }
             await delay(500);
+            //новая версия
           } else if (rivalHitCount > 0) {
             const fallbackDamagePerHit = Math.round(rivalDamageDealt / rivalHitCount);
             const damagePerHit = rivalDamagePerHitServer ?? fallbackDamagePerHit;
@@ -1108,7 +1109,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
             setUserHealth(event.userHealthAfter!);
           }
 
-          
+
         await delay(400);
           setCurrentEventIndex(prev => prev + 1);
         })();
