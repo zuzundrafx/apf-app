@@ -958,25 +958,21 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           const userDamagePerHitServer: number | null = (event as any).userDamagePerHit ?? null;
           const userFullyBlockedFlag: boolean = (event as any).userFullyBlocked === true;
 
-          if (userFullyBlockedFlag) {
+            if (userFullyBlockedFlag) {
             // Полный блок (например, Ground & Pound у соперника) — удары не анимируем
             console.log('🛡️ [Player] fully blocked — no hits animation');
             setRivalHealth(event.rivalHealthAfter!);
-            // Показываем один значок полного блока
-            if (userBlockedPerHitArr && userBlockedPerHitArr.length > 0) {
-              const totalBlocked = userBlockedPerHitArr.reduce((a, b) => a + b, 0);
-              if (totalBlocked > 0) {
-                if (blockedTimerRef.current.rival) clearTimeout(blockedTimerRef.current.rival);
-                setBlockedDamageDisplay(prev => ({ ...prev, rival: totalBlocked }));
-                setBlockedDisplayKey(prev => ({ ...prev, rival: prev.rival + 1 }));
-                blockedTimerRef.current.rival = setTimeout(
-                  () => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })),
-                  1200
-                );
-              }
-            }
+            // Показываем индикатор FULL BLOCK
+            if (blockedTimerRef.current.rival) clearTimeout(blockedTimerRef.current.rival);
+            setBlockedDamageDisplay(prev => ({ ...prev, rival: -1 }));  // -1 = FULL BLOCK
+            setBlockedDisplayKey(prev => ({ ...prev, rival: prev.rival + 1 }));
+            blockedTimerRef.current.rival = setTimeout(
+              () => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })),
+              1200
+            );
             await delay(500);
           } else if (userHitCount > 0) {
+
             // Fallback: если сервер старой версии — используем старое поведение
             const fallbackDamagePerHit = Math.round(playerDamageDealt / userHitCount);
             const damagePerHit = userDamagePerHitServer ?? fallbackDamagePerHit;
@@ -1040,24 +1036,20 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           const rivalDamagePerHitServer: number | null = (event as any).rivalDamagePerHit ?? null;
           const rivalFullyBlockedFlag: boolean = (event as any).rivalFullyBlocked === true;
 
-          if (rivalFullyBlockedFlag) {
+            if (rivalFullyBlockedFlag) {
             console.log('🛡️ [Rival] fully blocked — no hits animation');
             setUserHealth(event.userHealthAfter!);
-            if (rivalBlockedPerHitArr && rivalBlockedPerHitArr.length > 0) {
-              const totalBlocked = rivalBlockedPerHitArr.reduce((a, b) => a + b, 0);
-              if (totalBlocked > 0) {
-                if (blockedTimerRef.current.player) clearTimeout(blockedTimerRef.current.player);
-                setBlockedDamageDisplay(prev => ({ ...prev, player: totalBlocked }));
-                setBlockedDisplayKey(prev => ({ ...prev, player: prev.player + 1 }));
-                blockedTimerRef.current.player = setTimeout(
-                  () => setBlockedDamageDisplay(prev => ({ ...prev, player: null })),
-                  1200
-                );
-              }
-            }
+            if (blockedTimerRef.current.player) clearTimeout(blockedTimerRef.current.player);
+            setBlockedDamageDisplay(prev => ({ ...prev, player: -1 }));  // -1 = FULL BLOCK
+            setBlockedDisplayKey(prev => ({ ...prev, player: prev.player + 1 }));
+            blockedTimerRef.current.player = setTimeout(
+              () => setBlockedDamageDisplay(prev => ({ ...prev, player: null })),
+              1200
+            );
             await delay(500);
-            //новая версия
+
           } else if (rivalHitCount > 0) {
+
             const fallbackDamagePerHit = Math.round(rivalDamageDealt / rivalHitCount);
             const damagePerHit = rivalDamagePerHitServer ?? fallbackDamagePerHit;
             const blockedPerHitArr = rivalBlockedPerHitArr
@@ -1245,7 +1237,9 @@ useEffect(() => {
           {showDamageNumber.rival && <div className="damage-number rival-damage">-{showDamageNumber.rival}</div>}
 
                     {blockedDamageDisplay.rival !== null && (
-  <div key={`rival-${blockedDisplayKey.rival}`} className="blocked-damage-number rival-blocked">🛡️ {blockedDamageDisplay.rival}</div>
+  <div key={`rival-${blockedDisplayKey.rival}`} className="blocked-damage-number rival-blocked">
+    {blockedDamageDisplay.rival === -1 ? '🛡️ FULL BLOCK' : `🛡️ ${blockedDamageDisplay.rival}`}
+  </div>
 )}
 
           <div className="arena-rival-health">
@@ -1389,7 +1383,9 @@ useEffect(() => {
           {showDamageNumber.player && <div className="damage-number player-damage">-{showDamageNumber.player}</div>}
 
                     {blockedDamageDisplay.player !== null && (
-  <div key={`player-${blockedDisplayKey.player}`} className="blocked-damage-number player-blocked">🛡️ {blockedDamageDisplay.player}</div>
+  <div key={`player-${blockedDisplayKey.player}`} className="blocked-damage-number player-blocked">
+    {blockedDamageDisplay.player === -1 ? '🛡️ FULL BLOCK' : `🛡️ ${blockedDamageDisplay.player}`}
+  </div>
 )}
 
           {userComboText && (
