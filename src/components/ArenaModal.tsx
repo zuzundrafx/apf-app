@@ -929,23 +929,9 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
 
           const userHitCount = (playerDamageDealt > 0) ? (event.userHitCount || 1) : 0;
           const rivalHitCount = (rivalDamageDealt > 0) ? (event.rivalHitCount || 1) : 0;
-
-                    const userBlocked = event.userBlockedDamage ?? 0;
+          const userBlocked = event.userBlockedDamage ?? 0;
           const rivalBlocked = event.rivalBlockedDamage ?? 0;
-          if (userBlocked > 0) {
-            setTimeout(() => {
-              setBlockedDamageDisplay(prev => ({ ...prev, player: userBlocked }));
-              setTimeout(() => setBlockedDamageDisplay(prev => ({ ...prev, player: null })), 1000);
-            }, 100);
-          }
-          if (rivalBlocked > 0) {
-            setTimeout(() => {
-              setBlockedDamageDisplay(prev => ({ ...prev, rival: rivalBlocked }));
-              setTimeout(() => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })), 1000);
-            }, 100);
-          }
-
-
+          
           // COMBO текст
           if (event.userCombo) setUserComboText(`🔥 ${event.userCombo.name} COMBO!`);
           if (event.rivalCombo) setRivalComboText(`🛡️ ${event.rivalCombo.name} COMBO!`);
@@ -988,6 +974,14 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
               // 3. Эффекты удара
               setShowDamageNumber({ player: null, rival: damagePerHit });
               setHealthFlash('rival');
+              // Заблокированный урон (у противника, т.к. он блокирует)
+              const blockedPerHit = Math.round(rivalBlocked / userHitCount);
+              if (blockedPerHit > 0) {
+                setTimeout(() => {
+                  setBlockedDamageDisplay(prev => ({ ...prev, rival: blockedPerHit }));
+                  setTimeout(() => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })), 1000);
+                }, 50); // через 50ms после удара
+              }
               applyHitEffect('rival', damagePerHit);
 
               if (damagePerHit > 50) {
@@ -1039,6 +1033,14 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
               // 3. Эффекты
               setShowDamageNumber({ player: damagePerHit, rival: null });
               setHealthFlash('player');
+                            // Заблокированный урон (у игрока, т.к. он блокирует)
+              const blockedPerHit = Math.round(userBlocked / rivalHitCount);
+              if (blockedPerHit > 0) {
+                setTimeout(() => {
+                  setBlockedDamageDisplay(prev => ({ ...prev, player: blockedPerHit }));
+                  setTimeout(() => setBlockedDamageDisplay(prev => ({ ...prev, player: null })), 1000);
+                }, 50); // через 50ms после удара
+              }
               applyHitEffect('player', damagePerHit);
 
               if (damagePerHit > 50) {
