@@ -140,6 +140,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
   const [userDisplayDamage, setUserDisplayDamage] = useState<string>('0');
   const [rivalDisplayDamage, setRivalDisplayDamage] = useState<string>('0');
   const [blockedDamageDisplay, setBlockedDamageDisplay] = useState<{ player: number | null; rival: number | null }>({ player: null, rival: null });
+  const [blockedDisplayKey, setBlockedDisplayKey] = useState<{ player: number; rival: number }>({ player: 0, rival: 0 });
   const blockedTimerRef = useRef<{ player: ReturnType<typeof setTimeout> | null; rival: ReturnType<typeof setTimeout> | null }>({ player: null, rival: null });
   const [userComboDisplay, setUserComboDisplay] = useState<{ hitCount: number; damage: number } | null>(null);
   const [rivalComboDisplay, setRivalComboDisplay] = useState<{ hitCount: number; damage: number } | null>(null);
@@ -967,6 +968,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
               if (totalBlocked > 0) {
                 if (blockedTimerRef.current.rival) clearTimeout(blockedTimerRef.current.rival);
                 setBlockedDamageDisplay(prev => ({ ...prev, rival: totalBlocked }));
+                setBlockedDisplayKey(prev => ({ ...prev, rival: prev.rival + 1 }));
                 blockedTimerRef.current.rival = setTimeout(
                   () => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })),
                   1200
@@ -1008,6 +1010,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 if (blockedTimerRef.current.rival) clearTimeout(blockedTimerRef.current.rival);
                 setTimeout(() => {
                   setBlockedDamageDisplay(prev => ({ ...prev, rival: blockedPerHit }));
+                  setBlockedDisplayKey(prev => ({ ...prev, rival: prev.rival + 1 }));
                   blockedTimerRef.current.rival = setTimeout(
                     () => setBlockedDamageDisplay(prev => ({ ...prev, rival: null })),
                     1000
@@ -1045,6 +1048,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
               if (totalBlocked > 0) {
                 if (blockedTimerRef.current.player) clearTimeout(blockedTimerRef.current.player);
                 setBlockedDamageDisplay(prev => ({ ...prev, player: totalBlocked }));
+                setBlockedDisplayKey(prev => ({ ...prev, player: prev.player + 1 }));
                 blockedTimerRef.current.player = setTimeout(
                   () => setBlockedDamageDisplay(prev => ({ ...prev, player: null })),
                   1200
@@ -1085,6 +1089,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
                 if (blockedTimerRef.current.player) clearTimeout(blockedTimerRef.current.player);
                 setTimeout(() => {
                   setBlockedDamageDisplay(prev => ({ ...prev, player: blockedPerHit }));
+                  setBlockedDisplayKey(prev => ({ ...prev, player: prev.player + 1 }));
                   blockedTimerRef.current.player = setTimeout(
                     () => setBlockedDamageDisplay(prev => ({ ...prev, player: null })),
                     1000
@@ -1126,11 +1131,14 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (!isLoading && battleScript.length > 0) {
-      playNextEvent();
-    }
-  }, [currentEventIndex, isLoading, battleScript]);
+  const processedIndexRef = useRef<number>(-1);
+
+useEffect(() => {
+  if (!isLoading && battleScript.length > 0 && currentEventIndex !== processedIndexRef.current) {
+    processedIndexRef.current = currentEventIndex;
+    playNextEvent();
+  }
+}, [currentEventIndex, isLoading, battleScript]);
 
   const handleResultClose = () => {
     setBattleResult(null);
@@ -1237,8 +1245,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           {showDamageNumber.rival && <div className="damage-number rival-damage">-{showDamageNumber.rival}</div>}
 
                     {blockedDamageDisplay.rival !== null && (
-            <div className="blocked-damage-number rival-blocked">🛡️ {blockedDamageDisplay.rival}</div>
-          )}
+  <div key={`rival-${blockedDisplayKey.rival}`} className="blocked-damage-number rival-blocked">🛡️ {blockedDamageDisplay.rival}</div>
+)}
 
           <div className="arena-rival-health">
             <div className={`arena-health-bar ${healthFlash === 'rival' ? 'damage-flash' : ''}`}>
@@ -1381,8 +1389,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
           {showDamageNumber.player && <div className="damage-number player-damage">-{showDamageNumber.player}</div>}
 
                     {blockedDamageDisplay.player !== null && (
-            <div className="blocked-damage-number player-blocked">🛡️ {blockedDamageDisplay.player}</div>
-          )}  
+  <div key={`player-${blockedDisplayKey.player}`} className="blocked-damage-number player-blocked">🛡️ {blockedDamageDisplay.player}</div>
+)}
 
           {userComboText && (
             <div style={{
