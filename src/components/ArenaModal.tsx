@@ -422,20 +422,42 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       const fromRect = fromEl.getBoundingClientRect();
       const toRect = toEl.getBoundingClientRect();
 
-      if (fromRect.width === 0 || toRect.width === 0) {
-        resolve();
-        return;
-      }
-
+      
       // Размер снаряда = 10vw, половина = 5vw
       const projectileHalfSize = (window.innerWidth * 0.10) / 2;
 
-      const fromX = fromRect.left + fromRect.width / 2 - projectileHalfSize;
-      const fromY = fromRect.top + fromRect.height / 2 - projectileHalfSize;
-      const toX = toRect.left + toRect.width / 2 - projectileHalfSize;
-      const toY = toRect.top + toRect.height / 2 - projectileHalfSize;
+      let fromX: number, fromY: number, toX: number, toY: number;
 
-            const el = document.createElement('div');
+      if (fromRect.width === 0 || toRect.width === 0) {
+        // Fallback: элемент ещё не отрендерился (transition/display:none/скрыт)
+        // Используем позицию по классу: .arena-bottom → игрок (снизу), .arena-top → соперник (сверху)
+        console.warn('⚠️ flyProjectile: element has 0 size, using fallback viewport position');
+        
+        const isPlayer = fromEl.closest('.arena-bottom') !== null;
+        const cx = window.innerWidth / 2 - projectileHalfSize;
+        
+        if (isPlayer) {
+          // Удар снизу вверх (игрок → соперник)
+          fromX = cx;
+          fromY = window.innerHeight * 0.75 - projectileHalfSize;
+          toX = cx;
+          toY = window.innerHeight * 0.25 - projectileHalfSize;
+        } else {
+          // Удар сверху вниз (соперник → игрок)
+          fromX = cx;
+          fromY = window.innerHeight * 0.25 - projectileHalfSize;
+          toX = cx;
+          toY = window.innerHeight * 0.75 - projectileHalfSize;
+        }
+      } else {
+        // Обычный путь: считаем от реальных DOM-элементов
+        fromX = fromRect.left + fromRect.width / 2 - projectileHalfSize;
+        fromY = fromRect.top + fromRect.height / 2 - projectileHalfSize;
+        toX = toRect.left + toRect.width / 2 - projectileHalfSize;
+        toY = toRect.top + toRect.height / 2 - projectileHalfSize;
+      }
+
+      const el = document.createElement('div');
       el.className = 'projectile';
       el.style.color = getProjectileColor(damage);
 
