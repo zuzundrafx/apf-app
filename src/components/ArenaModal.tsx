@@ -206,11 +206,15 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
     if (damage >= 200) hitScale = 1.15;   // ≥ 200 → +15%
     else if (damage >= 50) hitScale = 1.10; // 50-199 → +10%
 
-    // === МАСШТАБИРОВАНИЕ через WAAPI ===
-    // Отменяем старую анимацию, если она была
+        // === МАСШТАБИРОВАНИЕ через WAAPI ===
+    // Отменяем старую анимацию, если она была, И ЯВНО сбрасываем transform
     if ((avatarElement as any)._hitAnim) {
       try { (avatarElement as any)._hitAnim.cancel(); } catch {}
+      (avatarElement as any)._hitAnim = null;
     }
+    
+    // Принудительно сбрасываем transform к исходному (на случай, если cancel() оставил промежуточное значение)
+    avatarElement.style.transform = 'scale(1)';
 
     try {
       const anim = avatarElement.animate(
@@ -228,6 +232,13 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       );
       (avatarElement as any)._hitAnim = anim;
       anim.onfinish = () => {
+        // Явно сбрасываем transform после завершения (страховка)
+        avatarElement.style.transform = '';
+        (avatarElement as any)._hitAnim = null;
+      };
+      anim.oncancel = () => {
+        // Если анимацию отменили — тоже сбрасываем
+        avatarElement.style.transform = '';
         (avatarElement as any)._hitAnim = null;
       };
     } catch (err) {
@@ -236,7 +247,8 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
 
     // === СВЕЧЕНИЕ через CSS-класс (оставляем как было) ===
     avatarElement.classList.remove('avatar-glow');
-    void avatarElement.offsetHeight; // reflow, чтобы анимация перезапустилась
+    avatarElement.style.removeProperty('--glow-color');  // ← ДОБАВЛЕНО: сброс перед новым ударом
+    void avatarElement.offsetHeight; // reflow
     avatarElement.style.setProperty('--glow-color', glowColor);
     avatarElement.classList.add('avatar-glow');
 
@@ -422,7 +434,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
       const fromRect = fromEl.getBoundingClientRect();
       const toRect = toEl.getBoundingClientRect();
 
-      
+
       // Размер снаряда = 10vw, половина = 5vw
       const projectileHalfSize = (window.innerWidth * 0.10) / 2;
 
