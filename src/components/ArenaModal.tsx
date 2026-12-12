@@ -142,6 +142,10 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
   const [blockedDamageDisplay, setBlockedDamageDisplay] = useState<{ player: number | null; rival: number | null }>({ player: null, rival: null });
   const [blockedDisplayKey, setBlockedDisplayKey] = useState<{ player: number; rival: number }>({ player: 0, rival: 0 });
   const blockedTimerRef = useRef<{ player: ReturnType<typeof setTimeout> | null; rival: ReturnType<typeof setTimeout> | null }>({ player: null, rival: null });
+
+  // === НОВОЕ: key-счётчик и таймеры для damage-number ===
+  const [damageNumberKey, setDamageNumberKey] = useState<{ player: number; rival: number }>({ player: 0, rival: 0 });
+  const damageTimerRef = useRef<{ player: ReturnType<typeof setTimeout> | null; rival: ReturnType<typeof setTimeout> | null }>({ player: null, rival: null });
   const [userComboDisplay, setUserComboDisplay] = useState<{ hitCount: number; damage: number } | null>(null);
   const [rivalComboDisplay, setRivalComboDisplay] = useState<{ hitCount: number; damage: number } | null>(null);
   const [showDamageIncrease, setShowDamageIncrease] = useState<{ player: boolean; rival: boolean }>({ player: false, rival: false });
@@ -1039,7 +1043,13 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
 
               await new Promise(resolve => setTimeout(resolve, 0));
 
+              // Показываем урон + перезапускаем анимацию через key + таймер 1000мс
+              if (damageTimerRef.current.rival) clearTimeout(damageTimerRef.current.rival);
               setShowDamageNumber({ player: null, rival: damagePerHit });
+              setDamageNumberKey(prev => ({ ...prev, rival: prev.rival + 1 }));
+              damageTimerRef.current.rival = setTimeout(() => {
+                setShowDamageNumber(prev => ({ ...prev, rival: null }));
+              }, 1000);
               setHealthFlash('rival');
 
               // Блокированный урон — из серверного массива, для ЭТОГО удара
@@ -1064,7 +1074,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
 
               await delay(420);
 
-              setShowDamageNumber({ player: null, rival: null });
+              // ⚠️ НЕ сбрасываем showDamageNumber здесь — даём анимации доиграть (1000мс через таймер)
               setHealthFlash(null);
 
               if (i < userHitCount - 1) await delay(80);
@@ -1115,7 +1125,13 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
 
               await new Promise(resolve => setTimeout(resolve, 0));
 
+              // Показываем урон + перезапускаем анимацию через key + таймер 1000мс
+              if (damageTimerRef.current.player) clearTimeout(damageTimerRef.current.player);
               setShowDamageNumber({ player: damagePerHit, rival: null });
+              setDamageNumberKey(prev => ({ ...prev, player: prev.player + 1 }));
+              damageTimerRef.current.player = setTimeout(() => {
+                setShowDamageNumber(prev => ({ ...prev, player: null }));
+              }, 1000);
               setHealthFlash('player');
 
               const blockedPerHit = blockedPerHitArr[i] || 0;
@@ -1139,7 +1155,7 @@ const ArenaModal: React.FC<ArenaModalProps> = ({
 
               await delay(420);
 
-              setShowDamageNumber({ player: null, rival: null });
+              // ⚠️ НЕ сбрасываем showDamageNumber здесь — даём анимации доиграть
               setHealthFlash(null);
 
               if (i < rivalHitCount - 1) await delay(80);
@@ -1276,7 +1292,11 @@ useEffect(() => {
             </div>
             <div className="arena-avatar-right"></div>
           </div>
-          {showDamageNumber.rival && <div className="damage-number rival-damage">-{showDamageNumber.rival}</div>}
+                    {showDamageNumber.rival && (
+            <div key={`rival-dmg-${damageNumberKey.rival}`} className="damage-number rival-damage">
+              -{showDamageNumber.rival}
+            </div>
+          )}
 
                     {blockedDamageDisplay.rival !== null && (
   <div key={`rival-${blockedDisplayKey.rival}`} className="blocked-damage-number rival-blocked">
@@ -1422,7 +1442,11 @@ useEffect(() => {
             </div>
             <div className="arena-avatar-right"></div>
           </div>
-          {showDamageNumber.player && <div className="damage-number player-damage">-{showDamageNumber.player}</div>}
+                    {showDamageNumber.player && (
+            <div key={`player-dmg-${damageNumberKey.player}`} className="damage-number player-damage">
+              -{showDamageNumber.player}
+            </div>
+          )}
 
                     {blockedDamageDisplay.player !== null && (
   <div key={`player-${blockedDisplayKey.player}`} className="blocked-damage-number player-blocked">
